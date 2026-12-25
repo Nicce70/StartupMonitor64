@@ -27,12 +27,14 @@ It runs silently in the background, monitors Windows autostart locations in real
 
 ## Companion App: StartupManager
 
-**StartupMonitor64** works best when paired with its companion application, **`StartupManager.exe`** *(coming soon to GitHub)*.
+**StartupMonitor64** works best when paired with its companion application, **[StartupManager](https://github.com/Nicce70/StartupManager)** (`StartupManager.exe`).
 
 - **Left-clicking** the `StartupMonitor64` system tray icon automatically launches **`StartupManager.exe`** if it is placed in:
   1. The same folder as `StartupMonitor64.exe`, or
   2. `C:\Program Files\StartupManager\`
 - If `StartupManager.exe` is not installed, left-clicking the tray icon opens **Windows Task Manager** directly on the **Startup Apps** tab instead.
+
+Download **StartupManager** here: [https://github.com/Nicce70/StartupManager](https://github.com/Nicce70/StartupManager)
 
 ---
 
