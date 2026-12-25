@@ -14,6 +14,9 @@
 #define IDC_STARTUPMONITOR64			109
 #define IDC_MYICON				2
 #define IDI_MAIN_NEW_ICON 120
+#define IDI_STARTUPMONITOR64_PAUSE		121
+#define IDI_TRAY_NORMAL					122
+#define IDI_TRAY_ALERT					123
 #ifndef IDC_STATIC
 #define IDC_STATIC				-1
 #endif
