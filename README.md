@@ -1,4 +1,4 @@
-# StartupMonitor64 (v2.0.1.0)
+# StartupMonitor64 (v2.0.2.0)
 
 **StartupMonitor64** is a modern, lightweight 64-bit Windows reimplementation and evolution of Mike Lin's classic *StartupMonitor* (2004).  
 It runs silently in the background, monitors Windows autostart locations in real-time, and alerts you whenever a program registers, modifies, or re-enables a startup entry — letting you **Allow**, **Disable**, **Delete**, or **Revert** the change immediately.
@@ -18,8 +18,8 @@ It runs silently in the background, monitors Windows autostart locations in real
   - Right-click menu with **Show New Detected Startups**, **Pause Monitoring**, **Silent Mode (Tray Only)**, **Start with Windows**, **Log** submenu, quick Startup folder shortcuts, **About**, and **Exit**.
 - **Silent Mode (Tray Only):** Suppresses popups (except critical Winlogon alerts) and switches the tray icon to the running icon with a hover count (`X new startup(s)`). View all detected entries from the tray menu or left-click the icon.
 - **History Log & Ignore List:**
-  - Automatically logs all startup events and actions to `%LOCALAPPDATA%\StartupMonitor64\history.log` (UTF-8, automatic rotation at 1 MB).
-  - Optional **"Ignore future updates"** checkbox on Store/MSIX apps and updated Registry/Task Scheduler entries, saved in `%LOCALAPPDATA%\StartupMonitor64\ignored_updates.txt`.
+  - Automatically logs all startup events and actions to `%APPDATA%\StartupMonitor64\history.log` (UTF-8, automatic rotation at 1 MB).
+  - Optional **"Ignore future updates"** checkbox on Store/MSIX apps and updated Registry/Task Scheduler entries, saved in `%APPDATA%\StartupMonitor64\ignored_updates.txt`.
 - **Smart UAC Elevation (`SM64_Delete.exe`):** Performs `HKCU` and user Startup folder actions directly without UAC, and only elevates via `SM64_Delete.exe` when administrator privileges are required (`HKLM`, All Users Startup, protected Scheduled Tasks, Winlogon revert).
 - **Single-instance guard:** Prevents duplicate background instances and duplicate alerts.
 
@@ -94,7 +94,7 @@ Download **StartupManager** here: [https://github.com/Nicce70/StartupManager](ht
 ## Notes
 
 - Both `StartupMonitor64.exe` and `SM64_Delete.exe` must remain in the **same folder** for elevated actions (UAC) to work.
-- History logs and the ignore list are stored in `%LOCALAPPDATA%\StartupMonitor64\` so no write permissions are needed in `Program Files`.
+- History logs and the ignore list are stored in `%APPDATA%\StartupMonitor64\` so no write permissions are needed in `Program Files`.
 - This is **not the original software by Mike Lin**, but a modern 64-bit reimplementation for Windows 10/11.
 
 ---

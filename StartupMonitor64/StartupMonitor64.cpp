@@ -839,7 +839,7 @@ std::wstring GetAppVersionString()
     while (true) {
         DWORD len = GetModuleFileNameW(NULL, exePath.data(), static_cast<DWORD>(exePath.size()));
         if (len == 0) {
-            return L"2.0.1.0";
+            return L"2.0.2.0";
         }
         if (len < exePath.size() - 1) {
             break;
@@ -850,12 +850,12 @@ std::wstring GetAppVersionString()
     DWORD dummy = 0;
     DWORD verSize = GetFileVersionInfoSizeW(exePath.data(), &dummy);
     if (verSize == 0) {
-        return L"2.0.1.0";
+        return L"2.0.2.0";
     }
 
     std::vector<BYTE> verData(verSize);
     if (!GetFileVersionInfoW(exePath.data(), 0, verSize, verData.data())) {
-        return L"2.0.1.0";
+        return L"2.0.2.0";
     }
 
     VS_FIXEDFILEINFO* fileInfo = NULL;
@@ -869,7 +869,7 @@ std::wstring GetAppVersionString()
         return ss.str();
     }
 
-    return L"2.0.1.0";
+    return L"2.0.2.0";
 }
 
 // Returnerar kort versionsnummer (t.ex. "1.4.16" utan sista .0) för system tray-tooltip
@@ -1211,19 +1211,60 @@ void ToggleStartWithWindows(HWND hWnd)
 }
 
 //---------------------------------------------------------------------
-// HISTORIKLOGG (%LOCALAPPDATA%\StartupMonitor64\history.log, max 1 MB)
+// HISTORIKLOGG (%APPDATA%\StartupMonitor64\history.log, max 1 MB)
 //---------------------------------------------------------------------
 
-// Returnerar mappen för historikloggen (%LOCALAPPDATA%\StartupMonitor64)
+// Returnerar mappen för historikloggen och ignoreringslistan (%APPDATA%\StartupMonitor64 i Roaming)
 std::wstring GetHistoryLogFolder()
 {
-    PWSTR localAppData = NULL;
-    if (SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, NULL, &localAppData) == S_OK && localAppData != NULL) {
-        std::wstring folder = std::wstring(localAppData) + L"\\StartupMonitor64";
-        CoTaskMemFree(localAppData);
+    PWSTR roamingAppData = NULL;
+    if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, NULL, &roamingAppData) == S_OK && roamingAppData != NULL) {
+        std::wstring folder = std::wstring(roamingAppData) + L"\\StartupMonitor64";
+        CoTaskMemFree(roamingAppData);
         return folder;
     }
     return L"";
+}
+
+// Flyttar automatiskt befintliga filer från gamla %LOCALAPPDATA%\StartupMonitor64 till %APPDATA%\StartupMonitor64 (engångsmigrering)
+void MigrateLocalToRoamingIfNeeded()
+{
+    PWSTR localAppData = NULL;
+    if (SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, NULL, &localAppData) != S_OK || localAppData == NULL) {
+        return;
+    }
+    std::wstring oldFolder = std::wstring(localAppData) + L"\\StartupMonitor64";
+    CoTaskMemFree(localAppData);
+
+    DWORD oldAttrs = GetFileAttributesW(oldFolder.c_str());
+    if (oldAttrs == INVALID_FILE_ATTRIBUTES || !(oldAttrs & FILE_ATTRIBUTE_DIRECTORY)) {
+        return; // Ingen gammal Local-mapp finns
+    }
+
+    std::wstring newFolder = GetHistoryLogFolder();
+    if (newFolder.empty() || _wcsicmp(oldFolder.c_str(), newFolder.c_str()) == 0) {
+        return;
+    }
+
+    CreateDirectoryW(newFolder.c_str(), NULL);
+
+    const wchar_t* filesToMigrate[] = {
+        L"history.log",
+        L"history.log.old",
+        L"ignored_updates.txt"
+    };
+
+    for (const wchar_t* fileName : filesToMigrate) {
+        std::wstring oldFile = oldFolder + L"\\" + fileName;
+        std::wstring newFile = newFolder + L"\\" + fileName;
+        // Flytta endast om filen finns i Local och inte redan finns i Roaming
+        if (FileExists(oldFile) && !FileExists(newFile)) {
+            MoveFileW(oldFile.c_str(), newFile.c_str());
+        }
+    }
+
+    // Ta bort den gamla Local-mappen om den nu är helt tom
+    RemoveDirectoryW(oldFolder.c_str());
 }
 
 // Returnerar fullständig sökväg till history.log
@@ -1302,7 +1343,7 @@ void LogStartupEvent(
 }
 
 //---------------------------------------------------------------------
-// IGNORERINGSLISTA (%LOCALAPPDATA%\StartupMonitor64\ignored_updates.txt)
+// IGNORERINGSLISTA (%APPDATA%\StartupMonitor64\ignored_updates.txt)
 // Sparar poster där användaren valt att ignorera framtida uppdateringar
 //---------------------------------------------------------------------
 
@@ -3548,6 +3589,9 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance,
         CloseHandle(hSingleInstanceMutex);
         return 0;
     }
+
+    // Migrera eventuella gamla filer (history.log / ignored_updates.txt) från Local till Roaming vid första start
+    MigrateLocalToRoamingIfNeeded();
 
     // ----------- System tray-ikon & Silent Mode (--silent / --notray / sparad inställning) -----------
     // Prioritetsregel: --silent vinner alltid (och ignorerar --notray); --notray stänger av Silent Mode för denna körning;
